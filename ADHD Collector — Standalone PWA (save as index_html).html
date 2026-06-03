@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ADHD Study">
+<meta name="theme-color" content="#0d1117">
+<title>ADHD Study Collector</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0d1117;--card:#161b22;--card2:#1c2333;--border:#30363d;
+  --blue:#4f8ef7;--bdim:#1e3a5f;--text:#e6edf3;--muted:#8b949e;
+  --yellow:#d29922;--ydim:#2d2101;--green:#3fb950;--red:#f85149;
+  --cyan:#39d0d8;--purple:#bc8cff;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;font-size:15px}
+/* SCREENS */
+#s-list,#s-form{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;flex-direction:column}
+#s-list.on,#s-form.on{display:flex}
+/* HEADER */
+.hdr{background:var(--card);border-bottom:1px solid var(--border);padding:calc(var(--safe-top) + 12px) 16px 12px;position:sticky;top:0;z-index:50;flex-shrink:0}
+.hdr-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hdr-title{font-size:17px;font-weight:700}
+.hdr-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.hdr-btns{display:flex;gap:6px;flex-shrink:0}
+.btn{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.btn-p{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:active{opacity:.6}
+/* TABS */
+.tabs{display:flex;gap:6px;padding:10px 16px 0;flex-wrap:wrap;background:var(--card);border-bottom:1px solid var(--border);flex-shrink:0}
+.tb{border:1px solid var(--border);background:#21262d;border-radius:20px;padding:6px 13px;font-size:12px;cursor:pointer;margin-bottom:8px;white-space:nowrap}
+.tb.on{background:var(--bdim);border-color:var(--blue);color:var(--blue)}
+/* CONTENT */
+.body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px;padding-bottom:calc(140px + var(--safe-bot))}
+/* SAVE BAR */
+.savebar{position:fixed;bottom:0;left:0;right:0;padding:10px 14px;padding-bottom:calc(10px + var(--safe-bot));background:var(--bg);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;z-index:50}
+.btn-save{background:var(--blue);border:none;color:#fff;border-radius:13px;padding:14px;font-size:15px;font-weight:700;cursor:pointer}
+.btn-sync{background:#0f0f2a;border:1.5px solid #6366f1;color:#a5b4fc;border-radius:13px;padding:12px;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn-sync:active,.btn-save:active{opacity:.7}
+.btn-sync.busy{opacity:.5;pointer-events:none}
+.sync-msg{font-size:11px;text-align:center;padding:3px 0;border-radius:6px;display:none}
+.sync-msg.ok{color:var(--green);display:block}
+.sync-msg.err{color:var(--red);display:block}
+.sync-msg.loading{color:var(--muted);display:block}
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
+.card-title{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--blue);margin-bottom:12px;text-transform:uppercase}
+/* FIELDS */
+.fl{font-size:11px;font-weight:600;letter-spacing:.7px;color:var(--muted);text-transform:uppercase;margin-bottom:7px}
+.fl em{font-weight:400;text-transform:none;letter-spacing:0;font-style:italic;margin-left:4px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.fb{margin-bottom:12px}
+input,textarea{background:var(--card2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:15px;padding:10px 12px;width:100%;outline:none;font-family:inherit;-webkit-appearance:none}
+input:focus,textarea:focus{border-color:var(--blue)}
+textarea{resize:vertical;min-height:72px}
+/* TAGS */
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tag{background:#21262d;border:1px solid var(--border);border-radius:20px;padding:7px 14px;font-size:13px;cursor:pointer;user-select:none}
+.tag.on{background:var(--bdim);border-color:var(--blue);color:var(--blue)}
+/* MODE TOGGLE 3 */
+.m3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px}
+.m3b{background:#21262d;border:1px solid var(--border);border-radius:10px;padding:8px 6px;text-align:center;font-size:11px;cursor:pointer;line-height:1.4}
+.m3b.on{background:var(--bdim);border-color:var(--blue);color:var(--blue)}
+/* RS ITEMS */
+.rsi{display:flex;align-items:flex-start;gap:8px;padding:9px;background:var(--card2);border-radius:10px;margin-bottom:7px}
+.rsi-n{color:var(--muted);font-size:12px;min-width:20px;padding-top:2px;flex-shrink:0}
+.rsi-t{flex:1;font-size:13px;line-height:1.4}
+.rsi-b{font-size:9px;font-weight:700;padding:2px 5px;border-radius:4px;margin-top:3px;display:inline-block}
+.rsi-b.ia{background:#1a2f4a;color:#4f9ef7}
+.rsi-b.hi{background:#2a1f3d;color:#9b72e8}
+.rsi-sc{display:flex;gap:5px;margin-left:auto;flex-shrink:0}
+.sc{width:32px;height:32px;border-radius:7px;border:1px solid var(--border);background:#21262d;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.sc.on{background:var(--bdim);border-color:var(--blue);color:var(--blue)}
+/* SCORE BOXES */
+.s3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:10px}
+.sb{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center}
+.sb .sl{font-size:9px;color:var(--muted);letter-spacing:.4px;margin-bottom:3px;line-height:1.3}
+.sb .sv{font-size:22px;font-weight:700}
+.sb .sm{font-size:10px;color:var(--muted)}
+.sv.ia{color:var(--blue)}.sv.hi{color:var(--purple)}.sv.tot{color:var(--green)}
+/* PCT BOXES */
+.p3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:8px}
+.pb{background:#0a1f0a;border:1px solid #1a3a1a;border-radius:10px;padding:10px 6px;text-align:center}
+.pb .sl{font-size:9px;color:var(--muted);letter-spacing:.4px;margin-bottom:3px}
+.pb .sv{font-size:20px;font-weight:700;color:var(--green)}
+/* TOTALS INPUT */
+.t3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.tb2{background:var(--card2);border:1.5px solid var(--border);border-radius:10px;padding:12px 8px;text-align:center}
+.tb2 .sl{font-size:9px;color:var(--muted);letter-spacing:.4px;margin-bottom:5px}
+.tb2 input{background:#000;border-radius:5px;border:none;color:var(--text);font-size:17px;font-weight:700;padding:5px;width:100%;text-align:center;outline:none}
+.tb2 .sm{font-size:10px;color:var(--muted);margin-top:3px}
+/* WARN */
+.warn{background:var(--ydim);border:1px solid var(--yellow);border-radius:9px;padding:11px 12px;font-size:12px;color:var(--yellow);margin-bottom:11px}
+/* AE BOXES */
+.ae{border-radius:11px;padding:12px;margin-bottom:11px}
+.ae.cl{border:1.5px solid var(--yellow)}
+.ae.mp{border:1.5px solid var(--blue)}
+.ae.at{border:1.5px solid var(--cyan)}
+.ae-t{font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;margin-bottom:9px}
+.ae-t.cl{color:var(--yellow)}.ae-t.mp{color:var(--blue)}.ae-t.at{color:var(--cyan)}
+/* LIST */
+.pt{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:9px;cursor:pointer}
+.pt:active{opacity:.7}
+.pt-n{font-weight:600;font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pt-s{font-size:12px;color:var(--muted);margin-top:3px}
+.drug{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;margin-top:5px}
+.dcl{background:#2d1e00;color:var(--yellow)}
+.dmph{background:#1e3a5f;color:var(--blue)}
+.datx{background:#0d3030;color:var(--cyan)}
+.badge{font-size:10px;font-weight:600;padding:2px 8px;border-radius:8px;border:1px solid}
+.badge.ok{color:#6366f1;border-color:#6366f1;background:#0a0a2a}
+.badge.pend{color:var(--yellow);border-color:var(--yellow);background:var(--ydim)}
+/* EMPTY */
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+/* TOAST */
+#toast{position:fixed;bottom:calc(160px + var(--safe-bot));left:50%;transform:translateX(-50%);padding:9px 18px;border-radius:20px;font-size:13px;font-weight:600;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;border:1px solid}
+#toast.show{opacity:1}
+#toast.s{background:#1a3a1a;border-color:var(--green);color:var(--green)}
+#toast.e{background:#3a1a1a;border-color:var(--red);color:var(--red)}
+#toast.i{background:#1a1a3a;border-color:#6366f1;color:#a5b4fc}
+hr{border:none;border-top:1px solid var(--border);margin:12px 0}
+</style>
+</head>
+<body>
+
+<!-- LIST SCREEN -->
+<div id="s-list">
+  <div class="hdr">
+    <div class="hdr-row">
+      <div>
+        <div class="hdr-title">ADHD Collector</div>
+        <div class="hdr-sub">AMC Vizag · Clonidine vs MPH vs Atomoxetine</div>
+      </div>
+      <div class="hdr-btns">
+        <button class="btn btn-p" onclick="newPt()">＋ New</button>
+        <button class="btn" onclick="doExportCSV()">↓ CSV</button>
+        <button class="btn" id="btn-syncall" style="display:none" onclick="syncAll()">⬡ Sync All</button>
+      </div>
+    </div>
+  </div>
+  <div class="body" id="list-body"></div>
+</div>
+
+<!-- FORM SCREEN -->
+<div id="s-form">
+  <div class="hdr">
+    <div class="hdr-row">
+      <div>
+        <div class="hdr-title" id="form-title">New Patient</div>
+        <div class="hdr-sub">AMC Vizag · ADHD Study</div>
+      </div>
+      <div class="hdr-btns">
+        <button class="btn" onclick="goList()">← List</button>
+      </div>
+    </div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="body" id="form-body"></div>
+  <div class="savebar">
+    <button class="btn-save" onclick="savePt()">💾 Save Locally</button>
+    <button class="btn-sync" id="btn-sync" onclick="saveAndSync()">⬡ Save + Sync to Notion & Sheets</button>
+    <div class="sync-msg" id="sync-msg"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  CONFIG  — update these if IDs ever change
+// ══════════════════════════════════════════════════
+const NOTION_DS = "1d83380c-7de1-4608-859a-61772e3aedf3";
+const SHEETS_ID = "182k8U4hwsKzialP0GLsDELqda9EtfcBr1lb-Lefnpg0";
+
+// ══════════════════════════════════════════════════
+//  ADHD-RS-IV NORMS  (DuPaul 1998)
+// ══════════════════════════════════════════════════
+const NF={
+  IA:[[[23,99],[22,98],[18,97],[16,95],[15,94],[14,93],[13,92],[12,91],[11,90],[10,89],[9,88],[8,87],[7,84],[6,80],[3,50],[1,25],[0,10]],[[21,99],[20,98],[16,97],[15,96],[14,95],[13,94],[12,93],[11,92],[10,90],[9,88],[8,87],[7,84],[6,80],[3,50],[1,25],[0,10]],[[26,99],[25,98],[21,97],[19,96],[17,95],[16,94],[15,93],[13,92],[12,91],[11,90],[10,89],[9,87],[8,84],[3,50],[1,25],[0,10]],[[21,99],[20,98],[16,97],[15,96],[14,95],[13,94],[12,93],[12,92],[11,91],[11,90],[10,89],[9,87],[9,85],[7,80],[6,75],[3,50],[1,25],[0,10]]],
+  HI:[[[23,99],[20,98],[17,97],[14,96],[13,95],[13,94],[12,93],[11,92],[11,91],[10,90],[10,89],[9,88],[9,86],[8,80],[7,75],[4,50],[2,25],[0,10]],[[20,99],[15,98],[13,97],[12,96],[11,95],[11,94],[9,93],[9,92],[8,91],[8,90],[8,89],[7,88],[7,87],[6,84],[6,80],[2,50],[1,25],[0,10]],[[18,99],[12,98],[11,97],[11,96],[10,95],[9,94],[9,93],[8,92],[8,91],[8,90],[7,89],[7,88],[6,87],[6,85],[5,80],[2,50],[0,10]],[[19,99],[16,98],[15,97],[13,96],[11,95],[10,94],[10,93],[9,92],[9,91],[8,90],[8,89],[7,88],[6,87],[6,86],[6,85],[5,80],[5,75],[2,50],[0,10]]],
+  Total:[[[38,99],[37,98],[30,97],[29,96],[28,95],[27,94],[24,93],[23,92],[21,91],[20,90],[19,89],[19,88],[19,87],[19,85],[17,84],[15,80],[13,75],[7,50],[4,25],[1,10]],[[39,99],[38,98],[30,97],[26,96],[24,95],[22,94],[21,93],[18,92],[17,91],[16,90],[16,89],[15,88],[15,87],[14,86],[14,85],[12,80],[11,75],[6,50],[2,25],[0,10]],[[43,99],[42,98],[28,97],[24,96],[23,95],[22,94],[21,93],[19,92],[19,91],[18,90],[18,89],[17,88],[17,87],[16,86],[16,85],[13,80],[11,75],[5,50],[2,25],[0,10]],[[35,99],[34,98],[32,97],[28,96],[24,95],[23,94],[22,93],[21,92],[20,91],[19,90],[19,89],[18,88],[16,87],[14,86],[14,85],[12,80],[10,75],[5,50],[2,25],[0,10]]]
+};
+const NM={
+  IA:[[[24,99],[23,98],[20,97],[18,96],[16,95],[15,94],[15,93],[14,92],[13,91],[13,90],[12,89],[12,88],[12,87],[12,86],[11,85],[9,80],[8,75],[5,50],[2,25],[0,10]],[[26,99],[25,98],[22,97],[19,96],[18,95],[17,94],[16,93],[15,92],[14,91],[14,90],[14,89],[13,88],[13,87],[13,86],[12,85],[11,80],[9,75],[6,50],[3,25],[0,10]],[[27,99],[26,98],[24,97],[22,96],[20,95],[19,94],[18,93],[18,92],[18,91],[18,90],[17,89],[17,88],[16,87],[16,86],[14,85],[10,80],[9,75],[5,50],[2,25],[1,10]],[[25,99],[24,98],[23,97],[18,96],[17,95],[16,94],[15,93],[14,92],[14,91],[14,90],[13,89],[12,88],[12,87],[11,86],[11,85],[9,80],[8,75],[4,50],[1,25],[0,10]]],
+  HI:[[[26,99],[25,98],[22,97],[19,96],[17,95],[17,94],[17,93],[16,92],[16,91],[15,90],[14,89],[14,88],[13,87],[13,86],[12,85],[11,80],[9,75],[5,50],[3,25],[1,10]],[[25,99],[24,98],[21,97],[17,96],[17,95],[15,94],[15,93],[14,92],[14,91],[13,90],[13,89],[12,88],[11,87],[11,86],[10,85],[9,80],[8,75],[4,50],[2,25],[0,10]],[[25,99],[24,98],[21,97],[18,96],[18,95],[18,94],[16,93],[16,92],[15,91],[14,90],[13,89],[12,88],[11,87],[10,86],[10,85],[8,80],[7,75],[3,50],[1,25],[0,10]],[[19,99],[18,98],[16,97],[15,96],[13,95],[12,94],[11,93],[11,92],[11,91],[10,90],[10,89],[10,88],[9,87],[9,86],[8,85],[7,80],[6,75],[2,50],[0,10]]],
+  Total:[[[43,99],[42,98],[40,97],[37,96],[34,95],[33,94],[30,93],[30,92],[29,91],[29,90],[28,89],[27,88],[25,87],[22,86],[22,85],[19,80],[18,75],[10,50],[6,25],[2,10]],[[49,99],[48,98],[42,97],[37,96],[31,95],[29,94],[27,93],[26,92],[26,91],[25,90],[24,89],[24,88],[23,87],[23,86],[22,85],[20,80],[17,75],[10,50],[5,25],[1,10]],[[51,99],[50,98],[47,97],[38,96],[35,95],[34,94],[34,93],[33,92],[32,91],[31,90],[30,89],[30,88],[28,87],[26,86],[23,85],[19,80],[14,75],[7,50],[4,25],[1,10]],[[41,99],[40,98],[36,97],[30,96],[28,95],[27,94],[27,93],[26,92],[25,91],[23,90],[21,89],[21,88],[20,87],[20,86],[19,85],[16,80],[13,75],[7,50],[3,25],[0,10]]]
+};
+function ag(a){const n=parseInt(a);return n<=7?0:n<=10?1:n<=13?2:3;}
+function pct(sex,sub,a,raw){
+  if(!sex||raw===null||raw===undefined||raw==='')return null;
+  const N=sex==='Male'?NM:NF;
+  const tbl=N[sub][ag(a)];
+  for(const[r,p]of tbl)if(raw>=r)return p;
+  return 1;
+}
+function pcts(sex,age,ia,hi){
+  if(!sex||!age)return{ia:null,hi:null,tot:null};
+  return{ia:pct(sex,'IA',age,ia),hi:pct(sex,'HI',age,hi),tot:pct(sex,'Total',age,(ia||0)+(hi||0))};
+}
+
+// ══════════════════════════════════════════════════
+//  ITEMS
+// ══════════════════════════════════════════════════
+const ITEMS=[
+  {n:1,t:'IA',x:"Fails to give close attention to details or makes careless mistakes"},
+  {n:2,t:'HI',x:"Fidgets with hands or feet or squirms in seat"},
+  {n:3,t:'IA',x:"Has difficulty sustaining attention in tasks or play activities"},
+  {n:4,t:'HI',x:"Leaves seat in classroom or situations where remaining seated is expected"},
+  {n:5,t:'IA',x:"Does not seem to listen when spoken to directly"},
+  {n:6,t:'HI',x:"Runs about or climbs excessively in situations where it is inappropriate"},
+  {n:7,t:'IA',x:"Does not follow through on instructions and fails to finish work"},
+  {n:8,t:'HI',x:"Has difficulty playing or engaging in leisure activities quietly"},
+  {n:9,t:'IA',x:"Has difficulty organising tasks and activities"},
+  {n:10,t:'HI',x:'Is "on the go" or acts as if "driven by a motor"'},
+  {n:11,t:'IA',x:"Avoids tasks requiring sustained mental effort"},
+  {n:12,t:'HI',x:"Talks excessively"},
+  {n:13,t:'IA',x:"Loses things necessary for tasks or activities"},
+  {n:14,t:'HI',x:"Blurts out answers before questions have been completed"},
+  {n:15,t:'IA',x:"Is easily distracted"},
+  {n:16,t:'HI',x:"Has difficulty awaiting turn"},
+  {n:17,t:'IA',x:"Is forgetful in daily activities"},
+  {n:18,t:'HI',x:"Interrupts or intrudes on others"}
+];
+
+// ══════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════
+let PTS=[],CUR=null,TAB='demo';
+const TABS=[{id:'demo',l:'🪪 Demo'},{id:'clinical',l:'🧠 Clinical'},{id:'rx',l:'💊 Treatment'},{id:'fu',l:'📅 Follow-Up'},{id:'out',l:'📊 Outcomes'},{id:'ae',l:'⚠️ AEs'}];
+
+function blank(){
+  return{id:Date.now(),notionOk:false,sheetsOk:false,
+    hid:'',code:'',age:'',sex:'',ses:'',fam:'',cgvr:'',school:'',
+    subtype:'',comorbids:[],
+    drug:'',doseStart:'',doseMaint:'',mono:'',reasons:[],dateStart:'',dateReview:'',
+    switched:'',switchTo:'',switchWhy:'',
+    fuN:'',fuMo:'',fuLost:'',fuStatus:'',
+    bMode:'full',bRs:Array(18).fill(null),bIa:'',bHi:'',bTot:'',bIaP:'',bHiP:'',bTotP:'',
+    fMode:'full',fRs:Array(18).fill(null),fIa:'',fHi:'',fTot:'',fIaP:'',fHiP:'',fTotP:'',
+    cgiS:'',cgiI:'',notes:'',
+    aeCl:[],aeMph:[],aeAtx:[]
+  };
+}
+
+// ══════════════════════════════════════════════════
+//  STORAGE
+// ══════════════════════════════════════════════════
+function load(){try{const d=localStorage.getItem('adhd4');if(d)PTS=JSON.parse(d);}catch(e){}renderList();}
+function save(){try{localStorage.setItem('adhd4',JSON.stringify(PTS));}catch(e){}}
+
+// ══════════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════════
+function goList(){document.getElementById('s-list').className='on';document.getElementById('s-form').className='';renderList();}
+function goForm(){document.getElementById('s-list').className='';document.getElementById('s-form').className='on';document.getElementById('sync-msg').className='sync-msg';document.getElementById('form-title').textContent=CUR.code||'New Patient';renderTabs();renderTab();}
+function newPt(){CUR=blank();TAB='demo';goForm();}
+function editPt(id){CUR=JSON.parse(JSON.stringify(PTS.find(p=>p.id===id)));TAB='demo';goForm();}
+
+// ══════════════════════════════════════════════════
+//  LIST
+// ══════════════════════════════════════════════════
+function renderList(){
+  const el=document.getElementById('list-body');
+  const sb=document.getElementById('btn-syncall');
+  sb.style.display=PTS.some(p=>!p.notionOk||!p.sheetsOk)?'flex':'none';
+  if(!PTS.length){el.innerHTML='<div class="empty"><div style="font-size:48px">🧒</div><div style="font-size:16px;font-weight:600;margin:12px 0 6px">No patients yet</div><div>Tap ＋ New to begin</div></div>';return;}
+  el.innerHTML=PTS.map(p=>{
+    const dcls=p.drug==='Clonidine'?'dcl':p.drug==='Methylphenidate'?'dmph':p.drug==='Atomoxetine'?'datx':'';
+    const synced=p.notionOk&&p.sheetsOk;
+    const badge=synced?'<span class="badge ok">✓ Synced</span>':'<span class="badge pend">⬡ Pending</span>';
+    return`<div class="pt" onclick="editPt(${p.id})">
+      <div class="pt-n">${p.code||'(No code)'} ${badge}</div>
+      <div class="pt-s">HID: ${p.hid||'—'} · Age: ${p.age||'—'} · ${p.sex||'—'}</div>
+      ${p.drug?`<span class="drug ${dcls}">${p.drug}</span>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════════
+function renderTabs(){document.getElementById('tabs').innerHTML=TABS.map(t=>`<div class="tb${t.id===TAB?' on':''}" onclick="switchTab('${t.id}')">${t.l}</div>`).join('');}
+function switchTab(id){readTab();TAB=id;renderTabs();renderTab();document.getElementById('form-body').scrollTop=0;}
+
+// ══════════════════════════════════════════════════
+//  READ FIELDS
+// ══════════════════════════════════════════════════
+function gv(id){const e=document.getElementById(id);return e?e.value:'';}
+function readTab(){
+  if(TAB==='demo'){CUR.hid=gv('hid');CUR.code=gv('code');CUR.age=gv('age');}
+  if(TAB==='rx'){CUR.doseStart=gv('doseStart');CUR.doseMaint=gv('doseMaint');CUR.dateStart=gv('dateStart');CUR.dateReview=gv('dateReview');CUR.switchWhy=gv('switchWhy')||'';}
+  if(TAB==='fu'){CUR.fuN=gv('fuN');CUR.fuMo=gv('fuMo');if(CUR.fMode==='totals'){CUR.fIa=gv('fIa');CUR.fHi=gv('fHi');CUR.fTot=gv('fTot');}if(CUR.fMode==='pct'){CUR.fIaP=gv('fIaP');CUR.fHiP=gv('fHiP');CUR.fTotP=gv('fTotP');}}
+  if(TAB==='out'){CUR.notes=gv('notes');if(CUR.bMode==='totals'){CUR.bIa=gv('bIa');CUR.bHi=gv('bHi');CUR.bTot=gv('bTot');}if(CUR.bMode==='pct'){CUR.bIaP=gv('bIaP');CUR.bHiP=gv('bHiP');CUR.bTotP=gv('bTotP');}}
+}
+
+// ══════════════════════════════════════════════════
+//  RENDER TAB
+// ══════════════════════════════════════════════════
+function renderTab(){
+  const el=document.getElementById('form-body');
+  const map={demo:rDemo,clinical:rClinical,rx:rRx,fu:rFU,out:rOut,ae:rAE};
+  el.innerHTML=(map[TAB]||rDemo)();
+}
+
+function tag(val,field,on){return`<div class="tag${on?' on':''}" onclick="sf('${field}','${val.replace(/'/g,"\\'")}',this)">${val}</div>`;}
+function tagM(val,arr,field){return`<div class="tag${arr.includes(val)?' on':''}" onclick="tm('${field}','${val.replace(/'/g,"\\'")}',this)">${val}</div>`;}
+function sf(f,v,el){CUR[f]=v;el.closest('.tags').querySelectorAll('.tag').forEach(t=>t.classList.remove('on'));el.classList.add('on');if(f==='switched'){readTab();renderTab();}}
+function tm(f,v,el){if(!CUR[f])CUR[f]=[];const i=CUR[f].indexOf(v);if(i>-1){CUR[f].splice(i,1);el.classList.remove('on');}else{CUR[f].push(v);el.classList.add('on');}}
+
+// DEMOGRAPHICS
+function rDemo(){
+  return`<div class="card"><div class="card-title">🪪 Patient Identity</div>
+  <div class="row2"><div><div class="fl">Hospital ID</div><input id="hid" placeholder="AMC-2024-XXXXX" value="${CUR.hid}"></div>
+  <div><div class="fl">Study Code</div><input id="code" placeholder="ADHD-001" value="${CUR.code}"></div></div>
+  <div class="row2"><div><div class="fl">Age (yrs)</div><input type="number" id="age" placeholder="4–10" min="4" max="10" value="${CUR.age}"></div>
+  <div><div class="fl">Sex</div><div class="tags">${['Male','Female'].map(v=>tag(v,'sex',v===CUR.sex)).join('')}</div></div></div>
+  <div class="fb"><div class="fl">SES (Kuppuswamy)</div><div class="tags">${['Upper (I)','Upper Middle (II)','Middle (III)','Lower Middle (IV)','Lower (V)'].map(v=>tag(v,'ses',v===CUR.ses)).join('')}</div></div>
+  <div class="row2"><div><div class="fl">Family Type</div><div class="tags" style="flex-direction:column;align-items:flex-start">${['Nuclear','Joint','Extended'].map(v=>tag(v,'fam',v===CUR.fam)).join('')}</div></div>
+  <div><div class="fl">Caregiver</div><div class="tags" style="flex-direction:column;align-items:flex-start">${['Mother','Father','Both','Other'].map(v=>tag(v,'cgvr',v===CUR.cgvr)).join('')}</div></div></div>
+  <div class="fb"><div class="fl">School Going</div><div class="tags">${['Yes','No','Dropped out'].map(v=>tag(v,'school',v===CUR.school)).join('')}</div></div>
+  </div>`;}
+
+// CLINICAL
+function rClinical(){
+  const co=CUR.comorbids||[];
+  return`<div class="card"><div class="card-title">🧠 ADHD Profile</div>
+  <div class="fb"><div class="fl">ADHD Subtype (DSM-5)</div><div class="tags">${['Predominantly Inattentive','Predominantly Hyperactive-Impulsive','Combined'].map(v=>tag(v,'subtype',v===CUR.subtype)).join('')}</div></div>
+  <div class="fb"><div class="fl">Comorbidities <em>select all</em></div><div class="tags">${["Tics/Tourette's",'ODD','Anxiety','Sleep Disturbance','Intellectual Disability','ASD','Specific Learning Disorder','None'].map(v=>tagM(v,co,'comorbids')).join('')}</div></div>
+  </div>`;}
+
+// TREATMENT
+function rRx(){
+  const dr=CUR.reasons||[];
+  const rsn=["Parental refusal of stimulants","Comorbid tics/Tourette's","Comorbid sleep disturbance","Comorbid aggression/ODD","MPH unavailable or unaffordable","Adverse effects on prior agent","Age <6 years","Physician preference","Other"];
+  return`<div class="card"><div class="card-title">💊 Treatment</div>
+  <div class="fb"><div class="fl">Drug Assigned</div><div class="tags">${['Clonidine','Methylphenidate','Atomoxetine'].map(v=>tag(v,'drug',v===CUR.drug)).join('')}</div></div>
+  <div class="row2"><div><div class="fl">Starting Dose</div><input id="doseStart" placeholder="e.g. 0.05mg BD" value="${CUR.doseStart}"></div>
+  <div><div class="fl">Maintenance Dose</div><input id="doseMaint" placeholder="e.g. 0.1mg BD" value="${CUR.doseMaint}"></div></div>
+  <div class="fb"><div class="fl">Monotherapy or Adjunct</div><div class="tags">${['Monotherapy','Adjunct'].map(v=>tag(v,'mono',v===CUR.mono)).join('')}</div></div>
+  <div class="fb"><div class="fl">Reason for Drug Choice <em>select all</em></div><div class="tags">${rsn.map(v=>tagM(v,dr,'reasons')).join('')}</div></div>
+  <div class="row2"><div><div class="fl">Date Started</div><input type="date" id="dateStart" value="${CUR.dateStart}"></div>
+  <div><div class="fl">Date Last Review</div><input type="date" id="dateReview" value="${CUR.dateReview}"></div></div>
+  </div>
+  <div class="card"><div class="card-title">🔄 Drug Interchange</div>
+  <div class="fb"><div class="fl">Drug switched at any point?</div><div class="tags">${['Yes','No'].map(v=>tag(v,'switched',v===CUR.switched)).join('')}</div></div>
+  ${CUR.switched==='Yes'?`<div class="fb"><div class="fl">Switched To</div><div class="tags">${['Clonidine','Methylphenidate','Atomoxetine'].map(v=>tag(v,'switchTo',v===CUR.switchTo)).join('')}</div></div>
+  <div class="fb"><div class="fl">Reason</div><input id="switchWhy" placeholder="Brief reason..." value="${CUR.switchWhy||''}"></div>`:''}
+  </div>`;}
+
+// FOLLOW-UP
+function rFU(){
+  const disc=['Still on medication','Side effects','No improvement','Lost to follow-up','Cost / availability','Parent decision','Completed treatment'];
+  return`<div class="card"><div class="card-title">📅 Follow-Up</div>
+  <div class="row2"><div><div class="fl">FU Visits (n)</div><input type="number" id="fuN" min="0" placeholder="0,1,2…" value="${CUR.fuN}"></div>
+  <div><div class="fl">Duration on Medication (months)</div><input type="number" id="fuMo" min="0" placeholder="e.g. 6" value="${CUR.fuMo}"></div></div>
+  <div class="fb"><div class="fl">Lost to Follow-Up</div><div class="tags">${['Yes','No'].map(v=>tag(v,'fuLost',v===CUR.fuLost)).join('')}</div></div>
+  <div class="fb"><div class="fl">Discontinuation / Status</div><div class="tags">${disc.map(v=>tag(v,'fuStatus',v===CUR.fuStatus)).join('')}</div></div>
+  </div>
+  <div class="card"><div class="card-title">📋 Follow-Up ADHD-RS-IV</div>${rsSection('f')}</div>`;}
+
+// OUTCOMES
+function rOut(){
+  const cS=['1 – Normal, not ill','2 – Borderline ill','3 – Mildly ill','4 – Moderately ill','5 – Markedly ill','6 – Severely ill','7 – Extremely ill'];
+  const cI=['1 – Very much improved','2 – Much improved','3 – Minimally improved','4 – No change','5 – Minimally worse','6 – Much worse','7 – Very much worse'];
+  return`<div class="card"><div class="card-title">📋 Baseline ADHD-RS-IV</div>${rsSection('b')}</div>
+  <div class="card"><div class="card-title">📊 Clinical Global Impression</div>
+  <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Rate based on last available clinical notes.</p>
+  <div class="fb"><div class="fl">CGI-S — Baseline Severity</div><div class="tags">${cS.map(v=>tag(v,'cgiS',v===CUR.cgiS)).join('')}</div></div>
+  <hr><div class="fb"><div class="fl">CGI-I — Improvement at Last FU</div><div class="tags">${cI.map(v=>tag(v,'cgiI',v===CUR.cgiI)).join('')}</div></div>
+  </div>
+  <div class="card"><div class="card-title">📝 Clinical Notes</div>
+  <textarea id="notes" placeholder="Relevant clinical details, observations...">${CUR.notes||''}</textarea>
+  </div>`;}
+
+// ADVERSE EFFECTS
+function rAE(){
+  const cl=CUR.aeCl||[],mp=CUR.aeMph||[],at=CUR.aeAtx||[];
+  const aCl=['Sedation/drowsiness','Hypotension','Bradycardia','Dry mouth','Constipation','Rebound hypertension on discontinuation','Dizziness','Headache','None documented'];
+  const aMph=['Decreased appetite','Insomnia','Headache','Abdominal pain','Irritability/mood lability','Increased heart rate','Growth suppression (prolonged use)','Tics (new or worsened)','None documented'];
+  const aAtx=['Decreased appetite','Nausea/vomiting','Abdominal pain','Fatigue/sedation','Mood swings/irritability','Increased HR/BP','Urinary hesitancy','Suicidal ideation (monitor)','None documented'];
+  return`<div class="card"><div class="card-title">⚠️ Adverse Effects</div>
+  <div class="ae cl"><div class="ae-t cl">Clonidine</div><div class="tags">${aCl.map(v=>tagM(v,cl,'aeCl')).join('')}</div></div>
+  <div class="ae mp"><div class="ae-t mp">Methylphenidate</div><div class="tags">${aMph.map(v=>tagM(v,mp,'aeMph')).join('')}</div></div>
+  <div class="ae at"><div class="ae-t at">Atomoxetine</div><div class="tags">${aAtx.map(v=>tagM(v,at,'aeAtx')).join('')}</div></div>
+  </div>`;}
+
+// ══════════════════════════════════════════════════
+//  RS SECTION
+// ══════════════════════════════════════════════════
+function rsSection(p){
+  const mk=p+'Mode',m=CUR[mk];
+  return`<div class="fl" style="margin-bottom:8px">Data Entry Mode</div>
+  <div class="m3">
+    <div class="m3b${m==='full'?' on':''}" onclick="setMode('${mk}','full')">🔢 Full Items<br><span style="font-size:10px;opacity:.7">Auto-calc</span></div>
+    <div class="m3b${m==='totals'?' on':''}" onclick="setMode('${mk}','totals')">Σ Totals<br><span style="font-size:10px;opacity:.7">Case sheet</span></div>
+    <div class="m3b${m==='pct'?' on':''}" onclick="setMode('${mk}','pct')">% Percentiles<br><span style="font-size:10px;opacity:.7">Pre-calc'd</span></div>
+  </div>
+  ${m==='full'?rsItems(p):m==='totals'?rsTotals(p):rsPct(p)}`;}
+
+function rsItems(p){
+  const arr=CUR[p+'Rs']||Array(18).fill(null);
+  const ia=arr.reduce((s,v,i)=>ITEMS[i].t==='IA'&&v!==null?s+(v||0):s,0);
+  const hi=arr.reduce((s,v,i)=>ITEMS[i].t==='HI'&&v!==null?s+(v||0):s,0);
+  const tot=ia+hi;const ps=pcts(CUR.sex,CUR.age,ia,hi);
+  let h=`<div style="font-size:11px;color:var(--muted);font-style:italic;margin-bottom:9px">0=Never/Rarely · 1=Sometimes · 2=Often · 3=Very Often</div>`;
+  h+=ITEMS.map(it=>{const v=arr[it.n-1];return`<div class="rsi"><div class="rsi-n">${it.n}</div><div class="rsi-t">${it.x}<div><span class="rsi-b ${it.t.toLowerCase()}">${it.t}</span></div></div><div class="rsi-sc">${[0,1,2,3].map(s=>`<div class="sc${v===s?' on':''}" onclick="setRs('${p}Rs',${it.n-1},${s})">${s}</div>`).join('')}</div></div>`;}).join('');
+  h+=`<div class="s3"><div class="sb"><div class="sl">INATTENTION</div><div class="sv ia">${ia}</div><div class="sm">/27</div></div><div class="sb"><div class="sl">HYPERACTIVITY</div><div class="sv hi">${hi}</div><div class="sm">/27</div></div><div class="sb"><div class="sl">TOTAL</div><div class="sv tot">${tot}</div><div class="sm">/54</div></div></div>`;
+  if(CUR.sex&&CUR.age){h+=`<div style="font-size:11px;color:var(--muted);margin:8px 0 4px">PERCENTILES · DuPaul 1998 · ${CUR.sex} · Age ${CUR.age} · Group ${['5–7','8–10','11–13','14–18'][ag(CUR.age)]}</div><div class="p3"><div class="pb"><div class="sl">IA</div><div class="sv">${ps.ia!==null?ps.ia+'th':'—'}</div></div><div class="pb"><div class="sl">HI</div><div class="sv">${ps.hi!==null?ps.hi+'th':'—'}</div></div><div class="pb"><div class="sl">TOTAL</div><div class="sv">${ps.tot!==null?ps.tot+'th':'—'}</div></div></div>`;}
+  else h+=`<div class="warn" style="margin-top:8px">Enter Sex + Age in Demographics to see percentiles.</div>`;
+  return h;}
+
+function rsTotals(p){
+  const ia=CUR[p+'Ia'],hi=CUR[p+'Hi'];
+  const iaV=ia!==''&&ia!==undefined?parseInt(ia):null;
+  const hiV=hi!==''&&hi!==undefined?parseInt(hi):null;
+  let ps={ia:null,hi:null,tot:null};
+  if(iaV!==null&&hiV!==null)ps=pcts(CUR.sex,CUR.age,iaV,hiV);
+  return`<div class="warn">Enter raw subscores from case sheet.</div>
+  <div class="t3">
+    <div class="tb2"><div class="sl">INATTENTION</div><input type="number" id="${p}Ia" placeholder="0–27" min="0" max="27" value="${ia||''}" oninput="liveCalc('${p}')"><div class="sm">max 27</div></div>
+    <div class="tb2"><div class="sl">HYPERACTIVITY</div><input type="number" id="${p}Hi" placeholder="0–27" min="0" max="27" value="${hi||''}" oninput="liveCalc('${p}')"><div class="sm">max 27</div></div>
+    <div class="tb2"><div class="sl">TOTAL</div><input type="number" id="${p}Tot" placeholder="0–54" min="0" max="54" value="${CUR[p+'Tot']||''}"><div class="sm">max 54</div></div>
+  </div>
+  ${iaV!==null&&hiV!==null&&CUR.sex&&CUR.age?`<div style="font-size:11px;color:var(--muted);margin:8px 0 4px">CALCULATED PERCENTILES</div><div class="p3"><div class="pb"><div class="sl">IA</div><div class="sv">${ps.ia+'th'}</div></div><div class="pb"><div class="sl">HI</div><div class="sv">${ps.hi+'th'}</div></div><div class="pb"><div class="sl">TOTAL</div><div class="sv">${ps.tot+'th'}</div></div></div>`:'<div style="font-size:11px;color:var(--muted);margin-top:6px">Enter IA + HI with Sex/Age for percentiles.</div>'}`;}
+
+function rsPct(p){return`<div class="warn">Enter pre-calculated percentile scores from case sheet.</div>
+  <div class="t3">
+    <div class="tb2"><div class="sl">IA %ILE</div><input type="number" id="${p}IaP" placeholder="1–99" min="0" max="100" value="${CUR[p+'IaP']||''}"><div class="sm">%ile</div></div>
+    <div class="tb2"><div class="sl">HI %ILE</div><input type="number" id="${p}HiP" placeholder="1–99" min="0" max="100" value="${CUR[p+'HiP']||''}"><div class="sm">%ile</div></div>
+    <div class="tb2"><div class="sl">TOTAL %ILE</div><input type="number" id="${p}TotP" placeholder="1–99" min="0" max="100" value="${CUR[p+'TotP']||''}"><div class="sm">%ile</div></div>
+  </div>`;}
+
+function setRs(k,i,v){if(!CUR[k])CUR[k]=Array(18).fill(null);CUR[k][i]=CUR[k][i]===v?null:v;renderTab();}
+function setMode(f,v){readTab();CUR[f]=v;renderTab();}
+function liveCalc(p){const ia=parseInt(document.getElementById(p+'Ia')?.value)||0;const hi=parseInt(document.getElementById(p+'Hi')?.value)||0;CUR[p+'Ia']=ia||'';CUR[p+'Hi']=hi||'';clearTimeout(window._lt);window._lt=setTimeout(()=>renderTab(),350);}
+
+// ══════════════════════════════════════════════════
+//  SCORE PREP
+// ══════════════════════════════════════════════════
+function prepScores(){
+  ['b','f'].forEach(p=>{
+    if(CUR[p+'Mode']==='full'){
+      const arr=CUR[p+'Rs']||[];
+      const ia=arr.reduce((s,v,i)=>ITEMS[i].t==='IA'&&v!==null?s+(v||0):s,0);
+      const hi=arr.reduce((s,v,i)=>ITEMS[i].t==='HI'&&v!==null?s+(v||0):s,0);
+      CUR[p+'Ia']=ia;CUR[p+'Hi']=hi;CUR[p+'Tot']=ia+hi;
+      const ps=pcts(CUR.sex,CUR.age,ia,hi);
+      CUR[p+'IaP']=ps.ia;CUR[p+'HiP']=ps.hi;CUR[p+'TotP']=ps.tot;
+    } else if(CUR[p+'Mode']==='totals'&&CUR[p+'Ia']&&CUR[p+'Hi']){
+      const ps=pcts(CUR.sex,CUR.age,parseInt(CUR[p+'Ia']),parseInt(CUR[p+'Hi']));
+      CUR[p+'IaP']=ps.ia;CUR[p+'HiP']=ps.hi;CUR[p+'TotP']=ps.tot;
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════
+//  SAVE LOCAL
+// ══════════════════════════════════════════════════
+function savePt(){
+  readTab();prepScores();
+  if(!CUR.code&&!CUR.hid){toast('Enter Study Code or Hospital ID','e');return;}
+  const i=PTS.findIndex(p=>p.id===CUR.id);
+  if(i>-1)PTS[i]=CUR;else PTS.push(CUR);
+  save();toast('✓ Saved locally','s');
+  setTimeout(goList,700);
+}
+
+// ══════════════════════════════════════════════════
+//  NOTION SYNC
+// ══════════════════════════════════════════════════
+async function pushNotion(p){
+  const props={
+    "Study Code":p.code||`ADHD-${p.id}`,
+    ...(p.hid&&{"Hospital ID":p.hid}),
+    ...(p.age&&{"Age (Years)":parseFloat(p.age)}),
+    ...(p.sex&&{"Sex":p.sex}),
+    ...(p.ses&&{"SES (Kuppuswamy)":p.ses}),
+    ...(p.fam&&{"Family Type":p.fam}),
+    ...(p.cgvr&&{"Primary Caregiver":p.cgvr}),
+    ...(p.school&&{"School Going":p.school}),
+    ...(p.subtype&&{"ADHD Subtype":p.subtype}),
+    ...(p.comorbids?.length&&{"Comorbidities":p.comorbids.join(', ')}),
+    ...(p.drug&&{"Drug Assigned":p.drug}),
+    ...(p.doseStart&&{"Starting Dose":p.doseStart}),
+    ...(p.doseMaint&&{"Maintenance Dose":p.doseMaint}),
+    ...(p.mono&&{"Monotherapy or Adjunct":p.mono}),
+    ...(p.reasons?.length&&{"Drug Choice Reasons":p.reasons.join(', ')}),
+    ...(p.dateStart&&{"date:Date Started:start":p.dateStart,"date:Date Started:is_datetime":0}),
+    ...(p.dateReview&&{"date:Date Last Review:start":p.dateReview,"date:Date Last Review:is_datetime":0}),
+    ...(p.switched&&{"Drug Switched":p.switched}),
+    ...(p.switchTo&&{"Switched To":p.switchTo}),
+    ...(p.switchWhy&&{"Switch Reason":p.switchWhy}),
+    ...(p.fuN!==''&&{"Follow-Up Visits (n)":parseFloat(p.fuN)||0}),
+    ...(p.fuMo!==''&&{"Duration on Medication (months)":parseFloat(p.fuMo)||0}),
+    ...(p.fuLost&&{"Lost to Follow-Up":p.fuLost}),
+    ...(p.fuStatus&&{"Discontinuation Status":p.fuStatus}),
+    ...(p.bMode&&{"Baseline RS Mode":p.bMode==='full'?'Full item scores':p.bMode==='totals'?'Totals only':'Percentiles only'}),
+    ...(p.bIa!==''&&p.bIa!==null&&{"Baseline IA Raw":parseFloat(p.bIa)}),
+    ...(p.bHi!==''&&p.bHi!==null&&{"Baseline HI Raw":parseFloat(p.bHi)}),
+    ...(p.bTot!==''&&p.bTot!==null&&{"Baseline Total Raw":parseFloat(p.bTot)}),
+    ...(p.bIaP!==''&&p.bIaP!==null&&{"Baseline IA Percentile":parseFloat(p.bIaP)}),
+    ...(p.bHiP!==''&&p.bHiP!==null&&{"Baseline HI Percentile":parseFloat(p.bHiP)}),
+    ...(p.bTotP!==''&&p.bTotP!==null&&{"Baseline Total Percentile":parseFloat(p.bTotP)}),
+    ...(p.fMode&&{"Follow-Up RS Mode":p.fMode==='full'?'Full item scores':p.fMode==='totals'?'Totals only':'Percentiles only'}),
+    ...(p.fIa!==''&&p.fIa!==null&&{"FU IA Raw":parseFloat(p.fIa)}),
+    ...(p.fHi!==''&&p.fHi!==null&&{"FU HI Raw":parseFloat(p.fHi)}),
+    ...(p.fTot!==''&&p.fTot!==null&&{"FU Total Raw":parseFloat(p.fTot)}),
+    ...(p.fIaP!==''&&p.fIaP!==null&&{"FU IA Percentile":parseFloat(p.fIaP)}),
+    ...(p.fHiP!==''&&p.fHiP!==null&&{"FU HI Percentile":parseFloat(p.fHiP)}),
+    ...(p.fTotP!==''&&p.fTotP!==null&&{"FU Total Percentile":parseFloat(p.fTotP)}),
+    ...(p.cgiS&&{"CGI-S Baseline":p.cgiS.replace('–','-')}),
+    ...(p.cgiI&&{"CGI-I Last Follow-Up":p.cgiI.replace('–','-')}),
+    ...(p.aeCl?.length&&{"AE Clonidine":p.aeCl.join(', ')}),
+    ...(p.aeMph?.length&&{"AE Methylphenidate":p.aeMph.join(', ')}),
+    ...(p.aeAtx?.length&&{"AE Atomoxetine":p.aeAtx.join(', ')}),
+    ...(p.notes&&{"Clinical Notes":p.notes})
+  };
+  const res=await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      model:"claude-sonnet-4-20250514",max_tokens:1000,
+      system:`Create a new Notion page in data_source_id="${NOTION_DS}" with the exact properties given. Call notion-create-pages immediately.`,
+      messages:[{role:"user",content:`Create Notion page in data_source_id ${NOTION_DS} with properties: ${JSON.stringify(props)}`}],
+      mcp_servers:[{type:"url",url:"https://mcp.notion.com/mcp",name:"notion-mcp"}]
+    })
+  });
+  const d=await res.json();
+  if(d.error)throw new Error(d.error.message);
+  const txt=(d.content||[]).map(b=>b.type==='text'?b.text:b.content?.[0]?.text||'').join(' ');
+  if(txt.toLowerCase().includes('error')&&!txt.toLowerCase().includes('creat'))throw new Error('Notion error');
+  return true;
+}
+
+// ══════════════════════════════════════════════════
+//  SHEETS SYNC
+// ══════════════════════════════════════════════════
+async function pushSheets(p){
+  const row=[
+    p.code||'',p.hid||'',p.age||'',p.sex||'',p.ses||'',p.fam||'',p.cgvr||'',p.school||'',
+    p.subtype||'',(p.comorbids||[]).join('; '),p.drug||'',p.doseStart||'',p.doseMaint||'',
+    p.mono||'',(p.reasons||[]).join('; '),p.dateStart||'',p.dateReview||'',
+    p.switched||'',p.switchTo||'',p.switchWhy||'',p.fuN||'',p.fuMo||'',p.fuLost||'',p.fuStatus||'',
+    p.bMode||'',p.bIa||'',p.bHi||'',p.bTot||'',p.bIaP||'',p.bHiP||'',p.bTotP||'',
+    p.fMode||'',p.fIa||'',p.fHi||'',p.fTot||'',p.fIaP||'',p.fHiP||'',p.fTotP||'',
+    p.cgiS||'',p.cgiI||'',(p.aeCl||[]).join('; '),(p.aeMph||[]).join('; '),(p.aeAtx||[]).join('; '),p.notes||''
+  ];
+  const res=await fetch("https://api.anthropic.com/v1/messages",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      model:"claude-sonnet-4-20250514",max_tokens:1000,
+      system:`Append one row to Google Sheets spreadsheet ID "${SHEETS_ID}", sheet "Sheet1". Use the spreadsheets append tool immediately.`,
+      messages:[{role:"user",content:`Append this row to spreadsheet ${SHEETS_ID} sheet Sheet1: ${JSON.stringify(row)}`}],
+      mcp_servers:[{type:"url",url:"https://drivemcp.googleapis.com/mcp/v1",name:"gdrive-mcp"}]
+    })
+  });
+  const d=await res.json();
+  if(d.error)throw new Error(d.error.message);
+  return true;
+}
+
+// ══════════════════════════════════════════════════
+//  SAVE + SYNC
+// ══════════════════════════════════════════════════
+async function saveAndSync(){
+  readTab();prepScores();
+  if(!CUR.code&&!CUR.hid){toast('Enter Study Code or Hospital ID','e');return;}
+  const btn=document.getElementById('btn-sync');
+  const msg=document.getElementById('sync-msg');
+  btn.classList.add('busy');btn.textContent='Syncing…';
+  msg.className='sync-msg loading';msg.textContent='⬡ Connecting to Notion + Sheets…';
+
+  const i=PTS.findIndex(p=>p.id===CUR.id);
+  if(i>-1)PTS[i]=CUR;else PTS.push(CUR);
+  save();
+
+  const [nOk,sOk]=await Promise.allSettled([pushNotion(CUR),pushSheets(CUR)]);
+  const notionOk=nOk.status==='fulfilled';
+  const sheetsOk=sOk.status==='fulfilled';
+  CUR.notionOk=notionOk;CUR.sheetsOk=sheetsOk;
+  const i2=PTS.findIndex(p=>p.id===CUR.id);if(i2>-1)PTS[i2]=CUR;
+  save();
+
+  if(notionOk&&sheetsOk){msg.className='sync-msg ok';msg.textContent='✓ Synced to Notion + Google Sheets';toast('✓ Saved + Synced','s');setTimeout(goList,1400);}
+  else if(notionOk){msg.className='sync-msg err';msg.textContent='✓ Notion · ✗ Sheets failed';}
+  else if(sheetsOk){msg.className='sync-msg err';msg.textContent='✗ Notion failed · ✓ Sheets';}
+  else{msg.className='sync-msg err';msg.textContent='✗ Both syncs failed — check connection';}
+
+  btn.classList.remove('busy');btn.textContent='⬡ Save + Sync to Notion & Sheets';
+}
+
+async function syncAll(){
+  const uns=PTS.filter(p=>!p.notionOk||!p.sheetsOk);
+  if(!uns.length){toast('All patients already synced','i');return;}
+  toast(`Syncing ${uns.length} patient(s)…`,'i');
+  let ok=0,fail=0;
+  for(const p of uns){
+    prepScores();
+    const tasks=[];
+    if(!p.notionOk)tasks.push(pushNotion(p).then(()=>{p.notionOk=true;}).catch(()=>{}));
+    if(!p.sheetsOk)tasks.push(pushSheets(p).then(()=>{p.sheetsOk=true;}).catch(()=>{}));
+    await Promise.all(tasks);
+    if(p.notionOk&&p.sheetsOk)ok++;else fail++;
+    const idx=PTS.findIndex(x=>x.id===p.id);if(idx>-1)PTS[idx]=p;
+  }
+  save();renderList();
+  toast(`✓ ${ok} synced${fail?` · ${fail} failed`:''}`,ok>0?'s':'e');
+}
+
+// ══════════════════════════════════════════════════
+//  EXPORT
+// ══════════════════════════════════════════════════
+function doExportCSV(){
+  if(!PTS.length){toast('No data','e');return;}
+  const h='Study Code,Hospital ID,Age,Sex,SES,Family,Caregiver,School,Subtype,Comorbidities,Drug,Dose Start,Dose Maint,Mono,Drug Reasons,Date Start,Date Review,Switched,Switched To,Switch Why,FU n,FU Months,Lost FU,FU Status,B-Mode,B-IA,B-HI,B-Tot,B-IA%,B-HI%,B-Tot%,F-Mode,F-IA,F-HI,F-Tot,F-IA%,F-HI%,F-Tot%,CGI-S,CGI-I,AE-Clonidine,AE-MPH,AE-ATX,Notes,Notion,Sheets';
+  const rows=[h];
+  PTS.forEach(p=>{const e=v=>`"${String(v||'').replace(/"/g,'""')}"`;
+    rows.push([e(p.code),e(p.hid),p.age||'',e(p.sex),e(p.ses),e(p.fam),e(p.cgvr),e(p.school),e(p.subtype),e((p.comorbids||[]).join('; ')),e(p.drug),e(p.doseStart),e(p.doseMaint),e(p.mono),e((p.reasons||[]).join('; ')),p.dateStart||'',p.dateReview||'',e(p.switched),e(p.switchTo),e(p.switchWhy),p.fuN||'',p.fuMo||'',e(p.fuLost),e(p.fuStatus),e(p.bMode),p.bIa||'',p.bHi||'',p.bTot||'',p.bIaP||'',p.bHiP||'',p.bTotP||'',e(p.fMode),p.fIa||'',p.fHi||'',p.fTot||'',p.fIaP||'',p.fHiP||'',p.fTotP||'',e(p.cgiS),e(p.cgiI),e((p.aeCl||[]).join('; ')),e((p.aeMph||[]).join('; ')),e((p.aeAtx||[]).join('; ')),e(p.notes),p.notionOk?'Yes':'No',p.sheetsOk?'Yes':'No'].join(','));
+  });
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='ADHD_Data.csv';a.click();toast('↓ CSV downloaded','s');
+}
+
+// ══════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════
+function toast(msg,type='s'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show '+type;clearTimeout(window._tt);window._tt=setTimeout(()=>t.className='toast',2500);}
+
+// ══════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════
+load();
+document.getElementById('s-list').className='on';
+</script>
+</body>
+</html>
